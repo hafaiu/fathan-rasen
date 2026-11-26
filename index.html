@@ -35,38 +35,698 @@
   </div>
   <div class="modal-backdrop hidden" id="taskModal"><form class="modal" id="taskForm"><div class="modal-head"><h2 id="modalTitle">Tambah tugas baru</h2><button type="button" class="close-modal" id="closeModal">✕</button></div><input type="hidden" id="taskId"><label class="field"><span>Mata pelajaran</span><select id="taskSubject" required></select></label><label class="field"><span>Judul tugas</span><input id="taskTitle" maxlength="100" placeholder="Contoh: Latihan soal bab 3" required></label><label class="field"><span>Deskripsi</span><textarea id="taskDescription" maxlength="500" placeholder="Tambahkan instruksi singkat atau detail tugas..."></textarea></label><div class="modal-row"><label class="field"><span>Tanggal dibuat</span><input id="taskCreated" type="date" required></label><label class="field"><span>Tenggat waktu</span><input id="taskDeadline" type="date" required></label></div><button class="primary modal-submit" type="submit">Simpan tugas</button></form></div>
   <script>
-    const students=[
-      [1,'20067','ACHMAD YOVIE ABDURRAHMAN WACHID'],[2,'20068','ADINDA NOVITA NUR HASANAH'],[3,'20071','ADRINA ZILZA PUTRI KIRANA'],[4,'20075','AFIZAR DZAKY PRADIAR'],[5,'20094','ALMIRA BALQIS LUQYAANA'],[6,'20098','ALVINA AILEEN NADIVA'],[7,'20121',"ANNISA RACHMANIA QURROTA A'YUN"],[8,'20123','APRILLIA DWI PUTRI SASMITA'],[9,'20128','ARY DWI BASKORO'],[10,'20130','ARYESA ITAAT AGUSTIN'],[11,'20143','AVRELLA VILZA AFANDI'],[12,'20181','DEVI CITRA ENDASWARI'],[13,'20199','ERLINA NOVIANDARI'],[14,'20208','FATHAN ADLAN ARAHS'],[15,'20216','GABRIEL BERI OBAMA'],[16,'20225','IBNU WAHID ARWIDIYANTO'],[17,'20228','IKHWAN HARITS AUFA'],[18,'20238','JEANY WAHYUNATA WIJAYANTI'],[19,'20270','M. NOVAL ALREZA'],[20,'20272','MAHARANI KRISTANTI'],[21,'20321','MUHAMMAD YUSUF ILHAM'],[22,'20325','NABILA AULIA CANDANI'],[23,'20329','NADHIFAH HAFSAH'],[24,'20330','NADHINE AULIA PRAMITHA'],[25,'20341','NEISYA KEYLA RAHMA'],[26,'20353','NUR MAULIDDIA SAPUTRI'],[27,'20354','NURIL ALFI AZZAHRA'],[28,'20372','RASENDRIYA RAKA ARDHANA'],[29,'20385','RIZKA VELIA RAMADHANI'],[30,'20397','SALSABIL NURILLAH'],[31,'20410','SHAFA ANINDYA MAHARANI'],[32,'20438','TIARA REGINA CAY SHAKILA'],[33,'20446','VANESSA NEDIAN ZAHRATUSSITA'],[34,'20452','YUSUF MANGGALA DWI PUTRA'],[35,'20454','ZAAFARANI PUTRI FIRDAUSY'],[36,'20462','ZIDAN BAGUS ADI WIBAWA']
-    ].map(([absen,nis,nama])=>({absen,nis,nama}));
-    const subjects=[['Semua Mapel','✦'],['Bahasa Indonesia','📖'],['Bahasa Inggris','🌐'],['Bahasa Jawa','🪷'],['Matematika','∑'],['Fisika','⚛'],['Kimia','🧪'],['Matematika Lanjut','📐'],['Biologi','🌿'],['BK','☀'],['PAI','☾'],['Seni Budaya','🎨'],['PKN','🏛'],['PJOK','⚽']];
-    const today=new Date();const iso=d=>{const dt=new Date(d);return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`};const shift=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
-    const seedTasks=[
-      {id:'t1',subject:'Bahasa Indonesia',title:'Teks Editorial: Opini dan Fakta',description:'Buat analisis teks editorial dari koran atau portal berita. Tandai kalimat opini dan fakta, lalu tulis kesimpulan.',created:shift(-2),deadline:shift(3)},
-      {id:'t2',subject:'Matematika',title:'Latihan Integral Tentu',description:'Kerjakan latihan halaman 86 nomor 1–10 di buku tulis. Tunjukkan langkah penyelesaiannya.',created:shift(-1),deadline:shift(2)},
-      {id:'t3',subject:'Fisika',title:'Laporan Praktikum Gelombang',description:'Susun laporan praktikum berkelompok tentang gelombang stasioner. Sertakan tabel hasil pengamatan.',created:shift(-3),deadline:shift(5)},
-      {id:'t4',subject:'Bahasa Inggris',title:'Writing: My Future Plan',description:'Write a 200-word essay about your future plan using at least five expressions of intention.',created:shift(-4),deadline:shift(1)},
-      {id:'t5',subject:'Biologi',title:'Rangkuman Sistem Imun',description:'Buat peta konsep sistem pertahanan tubuh manusia pada selembar kertas A4.',created:shift(-1),deadline:shift(6)},
-      {id:'t6',subject:'PAI',title:'Refleksi Akhlak Terpuji',description:'Tuliskan refleksi singkat tentang penerapan sikap jujur dan amanah di lingkungan sekolah.',created:shift(-5),deadline:shift(-1)},
-      {id:'t7',subject:'Kimia',title:'Stoikiometri: Paket Soal 2',description:'Selesaikan soal nomor 1 sampai 8. Periksa kembali kesetaraan reaksi sebelum menghitung.',created:shift(-2),deadline:shift(4)},
-      {id:'t8',subject:'Bahasa Jawa',title:'Tembang Macapat',description:'Hafalkan satu bait tembang macapat pilihan dan pahami makna yang terkandung di dalamnya.',created:shift(-2),deadline:shift(7)}
-    ];
-    const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};let tasks=load('pts_tasks_v1',seedTasks);if(!localStorage.getItem('pts_tasks_v1'))localStorage.setItem('pts_tasks_v1',JSON.stringify(tasks));let current=null,activeSubject='Semua Mapel',activeStatus='all';
-    const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const normalizeName=s=>String(s??'').normalize('NFKC').toLocaleLowerCase('id-ID').trim().replace(/\s+/g,' ');const isAdmin=s=>s.absen===6||s.absen===36;const statusMap=()=>load('pts_status_v1',{});const keyFor=(taskId,nis)=>`${nis}:${taskId}`;const isDone=t=>!!statusMap()[keyFor(t.id,current.nis)];const fmt=d=>{if(!d)return '—';return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${d}T00:00:00`))};
-    $('todayDate').textContent=new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(today);
-    $('togglePassword').onclick=()=>{$('password').type=$('password').type==='password'?'text':'password'};
-    $('loginForm').addEventListener('submit',e=>{e.preventDefault();const name=normalizeName($('username').value);const nis=$('password').value.trim();const found=students.find(s=>normalizeName(s.nama)===name&&s.nis===nis);if(!found){$('loginError').textContent='Nama siswa atau NIS tidak cocok dengan daftar kelas. Periksa kembali lalu coba lagi.';$('loginError').classList.remove('hidden');return}current=found;sessionStorage.setItem('pts_session',JSON.stringify(found));$('loginError').classList.add('hidden');showApp()});
-    $('logoutBtn').onclick=()=>{current=null;sessionStorage.removeItem('pts_session');$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value=''};
-    function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('userName').textContent=titleCase(current.nama);$('welcomeName').textContent=titleCase(current.nama.split(' ')[0]);$('userSub').textContent=`Nomor absen ${String(current.absen).padStart(2,'0')}`;$('userAvatar').textContent=current.nama.split(' ').map(x=>x[0]).slice(0,2).join('');$('roleBadge').classList.toggle('hidden',!isAdmin(current));$('addTaskBtn').classList.toggle('hidden',!isAdmin(current));renderSubjects();renderTasks()}
-    function titleCase(s){return s.toLowerCase().replace(/\b\p{L}/gu,c=>c.toUpperCase())}
-    function renderSubjects(){const counts={};tasks.forEach(t=>counts[t.subject]=(counts[t.subject]||0)+1);$('subjectList').innerHTML=subjects.map(([name,icon])=>`<button class="subject ${name===activeSubject?'active':''}" data-subject="${esc(name)}"><span class="subject-ico">${icon}</span>${esc(name)}<span class="subject-count">${name==='Semua Mapel'?tasks.length:(counts[name]||0)}</span></button>`).join('');$('subjectList').querySelectorAll('.subject').forEach(b=>b.onclick=()=>{activeSubject=b.dataset.subject;renderSubjects();renderTasks()});$('taskSubject').innerHTML=subjects.slice(1).map(([n])=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
-    function renderTasks(){const statuses=statusMap();const subjectTasks=tasks.filter(t=>activeSubject==='Semua Mapel'||t.subject===activeSubject);const pending=subjectTasks.filter(t=>!statuses[keyFor(t.id,current.nis)]).length,done=subjectTasks.length-pending;$('totalCount').textContent=tasks.length;$('pendingCount').textContent=tasks.filter(t=>!statuses[keyFor(t.id,current.nis)]).length;$('doneCount').textContent=tasks.length-Number($('pendingCount').textContent);$('allTabCount').textContent=subjectTasks.length;$('pendingTabCount').textContent=pending;$('doneTabCount').textContent=done;$('listTitle').textContent=activeSubject==='Semua Mapel'?'Semua Tugas':activeSubject;$('listSub').textContent=activeSubject==='Semua Mapel'?'Pantau semua tugas dari kelasmu':`Tugas mata pelajaran ${activeSubject}`;
-      const q=$('searchInput').value.trim().toLocaleLowerCase('id-ID');let visible=subjectTasks.filter(t=>activeStatus==='all'||(activeStatus==='done')===!!statuses[keyFor(t.id,current.nis)]).filter(t=>!q||`${t.subject} ${t.title} ${t.description}`.toLocaleLowerCase('id-ID').includes(q));visible.sort((a,b)=>Number(isDone(a))-Number(isDone(b))||a.deadline.localeCompare(b.deadline));
-      $('taskList').innerHTML=visible.length?visible.map(t=>{const done=!!statuses[keyFor(t.id,current.nis)];return `<article class="task-card"><div class="task-top"><span class="subject-label">${esc(t.subject)}</span><span class="status-pill ${done?'done':'pending'}">${done?'✓ Sudah tuntas':'◷ Belum tuntas'}</span></div><h3>${esc(t.title)}</h3><p class="task-desc">${esc(t.description||'Tidak ada deskripsi.')}</p><div class="task-footer"><div class="task-meta"><span>▦ Dibuat ${fmt(t.created)}</span><span>◷ Tenggat ${fmt(t.deadline)}</span></div><div class="task-actions"><button class="toggle-btn ${done?'is-done':''}" data-toggle="${esc(t.id)}">${done?'↶ Tandai belum tuntas':'✓ Tandai tuntas'}</button>${isAdmin(current)?`<button class="icon-btn" title="Edit tugas" data-edit="${esc(t.id)}">✎</button><button class="icon-btn delete" title="Hapus tugas" data-delete="${esc(t.id)}">⌫</button>`:''}</div></div></article>`}).join(''):`<div class="empty-state"><div class="empty-ico">${q?'⌕':'✦'}</div><b>${q?'Tugas tidak ditemukan':'Belum ada tugas di sini'}</b><span>${q?'Coba kata kunci yang berbeda.':(activeStatus==='done'?'Tugas yang selesai akan muncul di sini.':'Tugas baru dari kelasmu akan tampil di sini.')}</span></div>`;
-      $('taskList').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const st=statusMap(),k=keyFor(b.dataset.toggle,current.nis);st[k]=!st[k];localStorage.setItem('pts_status_v1',JSON.stringify(st));renderTasks()});$('taskList').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openModal(tasks.find(t=>t.id===b.dataset.edit)));$('taskList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const t=tasks.find(t=>t.id===b.dataset.delete);if(confirm(`Hapus tugas “${t.title}” untuk seluruh kelas?`)){tasks=tasks.filter(x=>x.id!==t.id);localStorage.setItem('pts_tasks_v1',JSON.stringify(tasks));renderSubjects();renderTasks()}})}
-    document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{activeStatus=b.dataset.status;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));renderTasks()});$('searchInput').oninput=renderTasks;
-    $('addTaskBtn').onclick=()=>openModal();$('closeModal').onclick=closeModal;$('taskModal').onclick=e=>{if(e.target===$('taskModal'))closeModal()};function openModal(task){$('taskForm').reset();$('taskId').value=task?.id||'';$('modalTitle').textContent=task?'Edit tugas':'Tambah tugas baru';$('taskSubject').value=task?.subject||'Bahasa Indonesia';$('taskTitle').value=task?.title||'';$('taskDescription').value=task?.description||'';$('taskCreated').value=task?.created||iso(new Date());$('taskDeadline').value=task?.deadline||shift(7);$('taskModal').classList.remove('hidden')};function closeModal(){$('taskModal').classList.add('hidden')}
-    $('taskForm').onsubmit=e=>{e.preventDefault();const id=$('taskId').value||`t${Date.now()}`;const item={id,subject:$('taskSubject').value,title:$('taskTitle').value.trim(),description:$('taskDescription').value.trim(),created:$('taskCreated').value,deadline:$('taskDeadline').value};if($('taskId').value)tasks=tasks.map(t=>t.id===id?item:t);else tasks.unshift(item);localStorage.setItem('pts_tasks_v1',JSON.stringify(tasks));closeModal();activeSubject=item.subject;activeStatus='all';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.status==='all'));renderSubjects();renderTasks()};
-    try{const saved=JSON.parse(sessionStorage.getItem('pts_session'));if(saved&&students.some(s=>s.nis===saved.nis&&s.nama===saved.nama)){current=saved;showApp()}}catch{}
-  </script>
+    
+/* =========================================
+   PENGINGAT TUGAS SISWA XII.5
+   Backend: Supabase
+========================================= */
+
+// DATA MATA PELAJARAN
+const subjects = [
+  ['Semua Mapel', '✦'],
+  ['Bahasa Indonesia', '📖'],
+  ['Bahasa Inggris', '🌐'],
+  ['Bahasa Jawa', '🪷'],
+  ['Matematika', '∑'],
+  ['Fisika', '⚛'],
+  ['Kimia', '🧪'],
+  ['Matematika Lanjut', '📐'],
+  ['Biologi', '🌿'],
+  ['BK', '☀'],
+  ['PAI', '☾'],
+  ['Seni Budaya', '🎨'],
+  ['PKN', '🏛'],
+  ['PJOK', '⚽']
+];
+
+// STATE WEBSITE
+const today = new Date();
+
+let current = null;
+let tasks = [];
+let taskStatus = {};
+
+let activeSubject = 'Semua Mapel';
+let activeStatus = 'all';
+
+const $ = id => document.getElementById(id);
+
+// UTILITAS
+const esc = value =>
+  String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[char]));
+
+const isAdmin = user => user?.role === 'admin';
+
+const iso = date => {
+  const d = new Date(date);
+
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const shift = days => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return iso(date);
+};
+
+const fmt = date => {
+  if (!date) return '—';
+
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  }).format(new Date(date));
+};
+
+function titleCase(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/\b\p{L}/gu, char => char.toUpperCase());
+}
+
+function showError(message) {
+  alert(message);
+}
+
+// TANGGAL HARI INI
+$('todayDate').textContent =
+  new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(today);
+
+// =========================================
+// 1. LOGIN SUPABASE
+// =========================================
+
+$('togglePassword').onclick = () => {
+  $('password').type =
+    $('password').type === 'password' ? 'text' : 'password';
+};
+
+$('loginForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const nis = $('username').value.trim();
+  const password = $('password').value;
+
+  $('loginError').classList.add('hidden');
+
+  if (!nis || !password) {
+    $('loginError').textContent = 'Masukkan NIS dan password.';
+    $('loginError').classList.remove('hidden');
+    return;
+  }
+
+  const button = $('loginForm').querySelector('[type="submit"]');
+
+  if (button) button.disabled = true;
+
+  try {
+    const email = `${nis}@kelasxii5.example.com`;
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    await loadCurrentUser(data.user);
+
+    if (!current) {
+      throw new Error('Profil siswa tidak ditemukan di database.');
+    }
+
+    $('password').value = '';
+    await showApp();
+
+  } catch (error) {
+    console.error('Login error:', error);
+
+    $('loginError').textContent =
+      'Login gagal. Periksa kembali NIS dan password, atau hubungi admin.';
+
+    $('loginError').classList.remove('hidden');
+
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+// =========================================
+// 2. MEMUAT PROFIL PENGGUNA
+// =========================================
+
+async function loadCurrentUser(authUser) {
+  const { data, error } = await supabaseClient
+    .from('profiles')
+    .select('id, full_name, student_number, role')
+    .eq('id', authUser.id)
+    .single();
+
+  if (error) throw error;
+
+  current = {
+    id: data.id,
+    nama: data.full_name,
+    nis: data.student_number,
+    role: data.role
+  };
+}
+
+// =========================================
+// 3. LOGOUT
+// =========================================
+
+$('logoutBtn').onclick = async () => {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    showError('Gagal logout: ' + error.message);
+    return;
+  }
+
+  current = null;
+  tasks = [];
+  taskStatus = {};
+
+  $('appView').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
+  $('password').value = '';
+};
+
+// =========================================
+// 4. MEMBUKA DASHBOARD
+// =========================================
+
+async function showApp() {
+  $('loginView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+
+  $('userName').textContent = titleCase(current.nama);
+
+  $('welcomeName').textContent =
+    titleCase(current.nama.split(' ')[0]);
+
+  $('userSub').textContent =
+    `NIS ${current.nis || '-'}`;
+
+  $('userAvatar').textContent =
+    current.nama.split(' ')
+      .map(word => word[0])
+      .slice(0, 2)
+      .join('');
+
+  $('roleBadge').classList.toggle('hidden', !isAdmin(current));
+  $('addTaskBtn').classList.toggle('hidden', !isAdmin(current));
+
+  await loadTasks();
+}
+
+// =========================================
+// 5. MEMUAT TUGAS DARI SUPABASE
+// =========================================
+
+async function loadTasks() {
+  const { data, error } = await supabaseClient
+    .from('tasks')
+    .select('id, subject, title, description, deadline, created_at')
+    .order('deadline', { ascending: true });
+
+  if (error) {
+    console.error('Load tasks error:', error);
+    showError('Gagal memuat tugas: ' + error.message);
+    return;
+  }
+
+  tasks = (data || []).map(task => ({
+    id: String(task.id),
+    subject: task.subject,
+    title: task.title,
+    description: task.description || '',
+    created: task.created_at ? iso(task.created_at) : '',
+    deadline: task.deadline ? iso(task.deadline) : ''
+  }));
+
+  await loadTaskStatus();
+
+  renderSubjects();
+  renderTasks();
+}
+
+// =========================================
+// 6. MEMUAT STATUS TUGAS SISWA
+// =========================================
+
+async function loadTaskStatus() {
+  const { data, error } = await supabaseClient
+    .from('task_completions')
+    .select('task_id, is_done')
+    .eq('student_id', current.id);
+
+  if (error) {
+    console.error('Load status error:', error);
+    showError('Gagal memuat status tugas: ' + error.message);
+    taskStatus = {};
+    return;
+  }
+
+  taskStatus = {};
+
+  (data || []).forEach(item => {
+    taskStatus[String(item.task_id)] = item.is_done;
+  });
+}
+
+function isDone(task) {
+  return !!taskStatus[String(task.id)];
+}
+
+// =========================================
+// 7. MENGUBAH STATUS TUGAS
+// =========================================
+
+async function toggleTaskStatus(taskId) {
+  const id = Number(taskId);
+  const newStatus = !taskStatus[String(taskId)];
+
+  const { data: existing, error: findError } = await supabaseClient
+    .from('task_completions')
+    .select('id')
+    .eq('task_id', id)
+    .eq('student_id', current.id)
+    .maybeSingle();
+
+  if (findError) {
+    showError('Gagal memeriksa status tugas: ' + findError.message);
+    return;
+  }
+
+  let result;
+
+  if (existing) {
+    result = await supabaseClient
+      .from('task_completions')
+      .update({
+        is_done: newStatus,
+        completed_at: newStatus ? new Date().toISOString() : null
+      })
+      .eq('id', existing.id);
+  } else {
+    result = await supabaseClient
+      .from('task_completions')
+      .insert({
+        task_id: id,
+        student_id: current.id,
+        is_done: newStatus,
+        completed_at: newStatus ? new Date().toISOString() : null
+      });
+  }
+
+  if (result.error) {
+    showError('Gagal mengubah status tugas: ' + result.error.message);
+    return;
+  }
+
+  taskStatus[String(taskId)] = newStatus;
+  renderTasks();
+}
+
+// =========================================
+// 8. MENAMPILKAN MATA PELAJARAN
+// =========================================
+
+function renderSubjects() {
+  const counts = {};
+
+  tasks.forEach(task => {
+    counts[task.subject] = (counts[task.subject] || 0) + 1;
+  });
+
+  $('subjectList').innerHTML = subjects.map(([name, icon]) => `
+    <button class="subject ${name === activeSubject ? 'active' : ''}"
+      data-subject="${esc(name)}">
+
+      <span class="subject-ico">${icon}</span>
+      ${esc(name)}
+
+      <span class="subject-count">
+        ${name === 'Semua Mapel' ? tasks.length : (counts[name] || 0)}
+      </span>
+    </button>
+  `).join('');
+
+  $('subjectList').querySelectorAll('.subject').forEach(button => {
+    button.onclick = () => {
+      activeSubject = button.dataset.subject;
+      renderSubjects();
+      renderTasks();
+    };
+  });
+
+  $('taskSubject').innerHTML = subjects.slice(1).map(([name]) => `
+    <option value="${esc(name)}">${esc(name)}</option>
+  `).join('');
+}
+
+// =========================================
+// 9. MENAMPILKAN DAFTAR TUGAS
+// =========================================
+
+function renderTasks() {
+  const subjectTasks = tasks.filter(task =>
+    activeSubject === 'Semua Mapel' ||
+    task.subject === activeSubject
+  );
+
+  const pending = subjectTasks.filter(task => !isDone(task)).length;
+  const done = subjectTasks.length - pending;
+
+  $('totalCount').textContent = tasks.length;
+
+  $('pendingCount').textContent =
+    tasks.filter(task => !isDone(task)).length;
+
+  $('doneCount').textContent =
+    tasks.filter(task => isDone(task)).length;
+
+  $('allTabCount').textContent = subjectTasks.length;
+  $('pendingTabCount').textContent = pending;
+  $('doneTabCount').textContent = done;
+
+  $('listTitle').textContent =
+    activeSubject === 'Semua Mapel'
+      ? 'Semua Tugas'
+      : activeSubject;
+
+  $('listSub').textContent =
+    activeSubject === 'Semua Mapel'
+      ? 'Pantau semua tugas dari kelasmu'
+      : `Tugas mata pelajaran ${activeSubject}`;
+
+  const query = $('searchInput').value
+    .trim()
+    .toLocaleLowerCase('id-ID');
+
+  let visible = subjectTasks
+    .filter(task =>
+      activeStatus === 'all' ||
+      (activeStatus === 'done') === isDone(task)
+    )
+    .filter(task =>
+      !query ||
+      `${task.subject} ${task.title} ${task.description}`
+        .toLocaleLowerCase('id-ID')
+        .includes(query)
+    );
+
+  visible.sort((a, b) =>
+    Number(isDone(a)) - Number(isDone(b)) ||
+    (a.deadline || '').localeCompare(b.deadline || '')
+  );
+
+  $('taskList').innerHTML = visible.length
+    ? visible.map(task => {
+        const done = isDone(task);
+
+        return `
+          <article class="task-card">
+
+            <div class="task-top">
+              <span class="subject-label">${esc(task.subject)}</span>
+
+              <span class="status-pill ${done ? 'done' : 'pending'}">
+                ${done ? '✓ Sudah tuntas' : '◷ Belum tuntas'}
+              </span>
+            </div>
+
+            <h3>${esc(task.title)}</h3>
+
+            <p class="task-desc">
+              ${esc(task.description || 'Tidak ada deskripsi.')}
+            </p>
+
+            <div class="task-footer">
+
+              <div class="task-meta">
+                <span>▦ Dibuat ${fmt(task.created)}</span>
+                <span>◷ Tenggat ${fmt(task.deadline)}</span>
+              </div>
+
+              <div class="task-actions">
+
+                <button class="toggle-btn ${done ? 'is-done' : ''}"
+                  data-toggle="${esc(task.id)}">
+                  ${done ? '↶ Tandai belum tuntas' : '✓ Tandai tuntas'}
+                </button>
+
+                ${isAdmin(current) ? `
+                  <button class="icon-btn"
+                    title="Edit tugas"
+                    data-edit="${esc(task.id)}">✎</button>
+
+                  <button class="icon-btn delete"
+                    title="Hapus tugas"
+                    data-delete="${esc(task.id)}">⌫</button>
+                ` : ''}
+
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('')
+    : `
+      <div class="empty-state">
+        <div class="empty-ico">${query ? '⌕' : '✦'}</div>
+        <b>${query ? 'Tugas tidak ditemukan' : 'Belum ada tugas di sini'}</b>
+        <span>
+          ${query
+            ? 'Coba kata kunci yang berbeda.'
+            : 'Tugas baru dari kelasmu akan tampil di sini.'}
+        </span>
+      </div>
+    `;
+
+  // TOMBOL STATUS
+  $('taskList').querySelectorAll('[data-toggle]').forEach(button => {
+    button.onclick = () => toggleTaskStatus(button.dataset.toggle);
+  });
+
+  // TOMBOL EDIT
+  $('taskList').querySelectorAll('[data-edit]').forEach(button => {
+    button.onclick = () => {
+      const task = tasks.find(item => item.id === button.dataset.edit);
+      if (task) openModal(task);
+    };
+  });
+
+  // TOMBOL HAPUS
+  $('taskList').querySelectorAll('[data-delete]').forEach(button => {
+    button.onclick = async () => {
+      const task = tasks.find(item => item.id === button.dataset.delete);
+
+      if (!task) return;
+
+      if (!confirm(`Hapus tugas "${task.title}" untuk seluruh kelas?`)) {
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from('tasks')
+        .delete()
+        .eq('id', Number(task.id));
+
+      if (error) {
+        showError('Gagal menghapus tugas: ' + error.message);
+        return;
+      }
+
+      await loadTasks();
+    };
+  });
+}
+
+// =========================================
+// 10. FILTER DAN PENCARIAN
+// =========================================
+
+document.querySelectorAll('.tab').forEach(button => {
+  button.onclick = () => {
+    activeStatus = button.dataset.status;
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.classList.toggle('active', tab === button);
+    });
+
+    renderTasks();
+  };
+});
+
+$('searchInput').oninput = renderTasks;
+
+// =========================================
+// 11. MODAL TAMBAH DAN EDIT TUGAS
+// =========================================
+
+$('addTaskBtn').onclick = () => openModal();
+
+$('closeModal').onclick = closeModal;
+
+$('taskModal').onclick = event => {
+  if (event.target === $('taskModal')) {
+    closeModal();
+  }
+};
+
+function openModal(task = null) {
+  $('taskForm').reset();
+
+  $('taskId').value = task?.id || '';
+
+  $('modalTitle').textContent =
+    task ? 'Edit tugas' : 'Tambah tugas baru';
+
+  $('taskSubject').value =
+    task?.subject || 'Bahasa Indonesia';
+
+  $('taskTitle').value = task?.title || '';
+
+  $('taskDescription').value =
+    task?.description || '';
+
+  $('taskCreated').value =
+    task?.created || iso(new Date());
+
+  $('taskDeadline').value =
+    task?.deadline || shift(7);
+
+  $('taskModal').classList.remove('hidden');
+}
+
+function closeModal() {
+  $('taskModal').classList.add('hidden');
+}
+
+// =========================================
+// 12. SIMPAN TUGAS KE SUPABASE
+// =========================================
+
+$('taskForm').onsubmit = async event => {
+  event.preventDefault();
+
+  if (!isAdmin(current)) {
+    showError('Hanya admin yang dapat mengelola tugas.');
+    return;
+  }
+
+  const taskId = $('taskId').value;
+
+  const deadlineDate = $('taskDeadline').value;
+
+  const deadline = deadlineDate
+    ? new Date(`${deadlineDate}T23:59:59`).toISOString()
+    : null;
+
+  const item = {
+    subject: $('taskSubject').value,
+    title: $('taskTitle').value.trim(),
+    description: $('taskDescription').value.trim(),
+    deadline,
+    updated_at: new Date().toISOString()
+  };
+
+  if (!item.title) {
+    showError('Judul tugas tidak boleh kosong.');
+    return;
+  }
+
+  let result;
+
+  if (taskId) {
+    result = await supabaseClient
+      .from('tasks')
+      .update(item)
+      .eq('id', Number(taskId));
+  } else {
+    result = await supabaseClient
+      .from('tasks')
+      .insert({
+        ...item,
+        created_by: current.id
+      });
+  }
+
+  if (result.error) {
+    console.error('Save task error:', result.error);
+    showError('Gagal menyimpan tugas: ' + result.error.message);
+    return;
+  }
+
+  closeModal();
+
+  activeSubject = item.subject;
+  activeStatus = 'all';
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.status === 'all');
+  });
+
+  await loadTasks();
+};
+
+// =========================================
+// 13. MEMULIHKAN SESSION LOGIN
+// =========================================
+
+async function restoreSession() {
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    if (data.session?.user) {
+      await loadCurrentUser(data.session.user);
+
+      if (current) {
+        await showApp();
+      }
+    }
+  } catch (error) {
+    console.error('Session restore error:', error);
+  }
+}
+
+// JALANKAN WEBSITE
+restoreSession();
+
+</script>
+
+
+<!-- Supabase Library -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- Supabase Configuration -->
+<script>
+  const supabaseClient = window.supabase.createClient(
+    "https://ddimzlkmyvrrvviyhqxe.supabase.co",
+    "sb_publishable_RE_Xm_WFQmlz-NzE4UZR-w_-HNfSYXR"
+  );
+</script>
+
+<!-- JavaScript Website -->
+<script>
+  // Kode JavaScript baru akan kita pasang di sini
+</script>
+
 </body>
 </html>
